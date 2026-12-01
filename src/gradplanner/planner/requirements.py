@@ -143,9 +143,15 @@ def program_needs(program: Program) -> list[ProgramNeed]:
     return needs
 
 
+def waived_need(need: ProgramNeed, waived) -> bool:
+    """A required-course row the student doesn't have to meet (older catalog year, advisor decision)."""
+    return need.item.kind == "course" and bool(need.item.options) and set(need.item.options) <= set(waived)
+
+
 def student_needs(catalog: Catalog, student: StudentProfile) -> list[ProgramNeed]:
-    """Requirements of every major and minor the student has, in order."""
-    return [n for pid in student.programs for n in program_needs(catalog.programs[pid])]
+    """Requirements of every major and minor the student has, in order (minus any waived courses)."""
+    return [n for pid in student.programs for n in program_needs(catalog.programs[pid])
+            if not waived_need(n, student.waived)]
 
 
 def needed_courses(catalog: Catalog, student: StudentProfile) -> set[str]:
@@ -351,6 +357,8 @@ def core_needs(catalog: Catalog, student: StudentProfile, settings: PlannerSetti
         for oc in student.outside_courses:
             if oc.counts_for == cat.id and outside_counts_for_core(oc.source, kind):
                 required -= 1
+        if cat.id in student.core_done:               # the student's own degree audit (Workday) says it is met
+            required = 0
         needs.append(CoreNeed(cat, max(0, required), settings.slot_hours(cat.id), kind,
                               TIMING_LAST_YEAR.get(cat.timing or ""), one_per_term=(cat.id == "BASIC-LANG")))
     return needs

@@ -59,7 +59,9 @@ def build_profile(*, name: str, majors: list[str], minors: list[str], entry: str
                   abroad_terms: list[str] = (), abroad_program: str = "wfu",
                   abroad_location: str = "", overload: bool = False, overload_hours: float = 19,
                   overload_terms: int = 2, language: str = "", language_placement: str = "",
-                  ap_exams: list[dict] = ()) -> StudentProfile:
+                  ap_exams: list[dict] = (), registered: dict[str, str] | None = None,
+                  abroad_done: bool = False, waived: list[str] = (),
+                  core_done: list[str] = ()) -> StudentProfile:   # abroad_done is only remembered by the form
     """A profile from the sidebar form. Raises ValueError with a readable message on bad input."""
     if not majors:
         raise ValueError("Choose at least one major.")
@@ -93,7 +95,10 @@ def build_profile(*, name: str, majors: list[str], minors: list[str], entry: str
         graduation_term=grad_t, max_hours_per_term=max_hours, include_summer=summer,
         language_courses_needed=language_needed, language=language or None,
         language_placement=(language_placement or None) if language else None, completed=done, in_progress=list(in_progress),
-        outside_courses=rows, interests=list(interests), career=career or None, career_text=career_text.strip(),
+        outside_courses=rows, interests=list(interests),
+        waived=list(waived), core_done=list(core_done),
+        registered={c: Term.parse(t) for c, t in (registered or {}).items()
+                    if c not in completed and Term.parse(t) >= next_t}, career=career or None, career_text=career_text.strip(),
         abroad=[AbroadTerm(Term.parse(t), abroad_program, abroad_location.strip())
                 for t in (abroad_terms if abroad else [])],
         overload_hours=float(overload_hours) if overload else 0, overload_terms=int(overload_terms),
@@ -115,8 +120,9 @@ def profile_to_form(st: StudentProfile, catalog: Catalog) -> dict:
         "in_progress": list(st.in_progress),
         "outside": [{"name": o.name, "hours": o.hours, "counts_for": o.counts_for or ""}
                     for o in st.outside_courses if not o.from_exam],
-        "interests": list(st.interests), "career": st.career or "", "career_text": st.career_text,
-        "abroad": bool(st.abroad), "abroad_terms": [str(a.term) for a in st.abroad],
+        "interests": list(st.interests), "registered": {c: str(t) for c, t in st.registered.items()},
+        "waived": list(st.waived), "core_done": list(st.core_done), "career": st.career or "", "career_text": st.career_text,
+        "abroad": bool(st.abroad), "abroad_done": False, "abroad_terms": [str(a.term) for a in st.abroad],
         "abroad_program": st.abroad[0].program if st.abroad else "wfu",
         "abroad_location": st.abroad[0].location if st.abroad else "",
         "overload": st.overload_hours > 0, "overload_hours": float(st.overload_hours or 19),

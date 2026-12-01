@@ -26,7 +26,7 @@ from gradplanner.planner.ap import ap_divisional_subjects
 from gradplanner.planner.plan import Plan
 from gradplanner.planner.requirements import (
     LANGUAGE_DONE, CoreNeed, PlannerSettings, core_needs, countable_hours, course_counts_for_core,
-    fits_hours_rule, language_sequence, load_settings, program_needs, rule_or,
+    fits_hours_rule, language_sequence, load_settings, program_needs, rule_or, waived_need,
 )
 from gradplanner.planner.student import StudentProfile
 
@@ -94,6 +94,10 @@ def _entries(catalog: Catalog, student: StudentProfile, plan: Plan | None, notes
     for cid in student.in_progress:
         if cid in catalog.courses and cid not in {c.course for c in student.completed}:
             out.append(Entry(cid, "in_progress", catalog.courses[cid].credits, cid))
+    planned = {it.id for tp in plan.terms for it in tp.items if it.kind == "course"} if plan else set()
+    for cid, term in student.registered.items():          # already registered for a later semester
+        if cid in catalog.courses and cid not in planned:
+            out.append(Entry(cid, "planned", catalog.courses[cid].credits, cid, term=str(term)))
     for oc in student.outside_courses:
         out.append(Entry(oc.name, "done", oc.hours, None, oc.source, oc.counts_for))
     if plan:
@@ -121,7 +125,8 @@ def _entries(catalog: Catalog, student: StudentProfile, plan: Plan | None, notes
 def _program_lines(catalog: Catalog, student: StudentProfile, entries: list[Entry]) -> list[AuditLine]:
     out = []
     for pid in student.programs:
-        out += _one_program(catalog, catalog.programs[pid], entries, several=len(student.programs) > 1)
+        out += _one_program(catalog, catalog.programs[pid], entries, several=len(student.programs) > 1,
+                            waived=student.waived)
     return out
 
 
@@ -133,11 +138,12 @@ def _section(program, need, several: bool) -> str:
     return "Major: " + group if program.type == "major" else "Minor"
 
 
-def _one_program(catalog: Catalog, program, entries: list[Entry], several: bool) -> list[AuditLine]:
+def _one_program(catalog: Catalog, program, entries: list[Entry], several: bool,
+                 waived=()) -> list[AuditLine]:
     excluded = catalog.excluded_from(program.id)
     courses = [e for e in entries if e.course_id]
     lines: dict[str, AuditLine] = {}
-    needs = program_needs(program)
+    needs = [n for n in program_needs(program) if not waived_need(n, waived)]
 
     for need in needs:
         it = need.item
@@ -217,6 +223,10 @@ def _core_lines(catalog: Catalog, student: StudentProfile, entries: list[Entry],
     for need in order:
         cat = need.category
         required = cat.courses_required
+        if cat.id in student.core_done:
+            lines[cat.id] = AuditLine(SECTIONS[need.kind if need.kind != "slot" else "basic"], cat.name, "done",
+                                      "met according to your own degree audit (Workday)")
+            continue
         if need.kind == "slot":
             codes = {a.code for clause in cat.course_cnf for a in clause if isinstance(a, CourseAtom)}
             used = _first([e for e in entries if e.counts_for == cat.id or (e.course_id in codes)])

@@ -129,8 +129,15 @@ def test_real_no_course_below_the_placement(real):
 def test_real_app_plans_with_a_language_chosen(real):
     """Choosing a language hides 'Language courses left'; making a plan used to crash."""
     from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file("src/gradplanner/ui/app.py", default_timeout=120).run()
-    next(s for s in at.sidebar.selectbox if s.label == "Language").select("SPA").run()
-    next(s for s in at.sidebar.selectbox if s.label.startswith("Placement")).select("SPA 201").run()
+    at = AppTest.from_file("src/gradplanner/ui/app.py", default_timeout=120)
+    at.session_state["guest"] = True            # skip the account page
+    at.session_state["page"] = "plan"
+    at.session_state["step"] = 2                # the AP & language step
+    at.run()
+    next(s for s in at.selectbox if s.label == "Language").select("SPA").run()
+    next(s for s in at.selectbox if s.label.startswith("Placement")).select("SPA 201").run()
+    at.session_state["step"] = 3                # "Make my plan" is on the last step
+    at.run()
     next(b for b in at.button if b.label == "Make my plan").click().run()
     assert not at.exception and not at.error
+    assert at.session_state["f_language"] == "SPA"          # kept while on another step

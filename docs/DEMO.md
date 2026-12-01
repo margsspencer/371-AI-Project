@@ -1,6 +1,6 @@
 # Demo script (under 5 minutes)
 
-WFU Graduation Planner, CSC 371. All students in the demo are fictional.
+Deacon Desktop (WFU graduation planner), CSC 371. All students in the demo are fictional.
 Times are targets; rehearse twice with a timer.
 
 ## Before the demo (10 minutes ahead)

@@ -55,6 +55,7 @@ def record_term(student: StudentProfile, plan: Plan, outcomes: dict[str, str] | 
         if counts_for == "BASIC-LANG" and new.language_courses_needed > 0:
             new.language_courses_needed -= 1
     new.next_term = tp.term.next(new.include_summer)
+    new.registered = {c: t for c, t in new.registered.items() if not t < new.next_term}   # those semesters are over
     new.abroad = [a for a in new.abroad if not a.term < new.next_term]     # the abroad semester is over
     return new
 

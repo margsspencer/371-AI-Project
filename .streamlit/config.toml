@@ -1,12 +1,12 @@
-# Light theme: warm off-white page, white cards, dark text, gold as an accent only
-# (Wake Forest colors; no logos or marks).
+# Dark navy theme: deep blue page, lighter navy cards, warm gold accent, serif type
+# (Wake Forest-adjacent colors; no logos or marks).
 [theme]
-base = "light"
-primaryColor = "#8A6A22"              # deep gold: buttons, selected tabs, checkboxes, focus rings
-backgroundColor = "#FAF8F3"           # warm off-white page
-secondaryBackgroundColor = "#F1ECE0"  # light sand: inputs, tables, chips, sidebar
-textColor = "#1F1F1F"                 # near-black text
-font = "sans serif"
+base = "dark"
+primaryColor = "#D4AF5F"              # gold: buttons, selected tabs, checkboxes, focus rings
+backgroundColor = "#0B1730"           # deep navy page
+secondaryBackgroundColor = "#13264A"  # lighter navy: inputs, tables, chips, sidebar
+textColor = "#EDE6D3"                 # warm ivory text
+font = "serif"
 
 [client]
 toolbarMode = "minimal"

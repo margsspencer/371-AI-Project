@@ -102,7 +102,7 @@ def relevant_courses(catalog: Catalog, program, student: StudentProfile,
         elif n.item.kind == "hours":
             seeds |= {cid for cid, c in catalog.courses.items()
                       if c.subject in (n.item.subject or "").split("|") and c.level >= (n.item.min_level or 0)}
-    seeds |= set(student.interests) | set(extra)
+    seeds |= set(student.interests) | set(student.registered) | set(extra)
     if relevance:
         seeds |= {cid for cid, sc in sorted(relevance.items(), key=lambda kv: -kv[1])[:TOP_RELEVANT] if sc > 0}
     out, todo = set(), [c for c in seeds if c in catalog.courses]
@@ -233,6 +233,7 @@ class _Builder:
 
     def build(self) -> None:
         self._course_vars()
+        self._pin_registered()
         self._loads()
         self._course_rules()
         self._major()
@@ -251,6 +252,14 @@ class _Builder:
             self.take[cid] = per_term
             self.taken[cid] = sum(per_term.values())
             self.m.add(self.taken[cid] <= 1)
+
+    def _pin_registered(self) -> None:
+        """Courses the student has already registered for stay in the semester they registered for."""
+        index = {t: ti for ti, t in enumerate(self.terms)}
+        for cid, term in self.st.registered.items():
+            ti = index.get(term)
+            if ti is not None and ti in self.take.get(cid, {}):
+                self.m.add(self.take[cid][ti] == 1)
 
     def _loads(self) -> None:
         for ti, term in enumerate(self.terms):

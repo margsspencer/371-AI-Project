@@ -88,6 +88,9 @@ class StudentProfile:
     in_progress: list[str] = field(default_factory=list)   # current semester, before next_term
     outside_courses: list[OutsideCourse] = field(default_factory=list)
     interests: list[str] = field(default_factory=list)
+    core_done: list[str] = field(default_factory=list)  # core categories the student's own degree audit marks met
+    waived: list[str] = field(default_factory=list)    # required courses this student's catalog year doesn't require
+    registered: dict[str, Term] = field(default_factory=dict)   # already registered for a later semester: course -> term
     career: str | None = None
     career_text: str = ""
     other_programs: list[str] = field(default_factory=list)   # second major and/or minors
@@ -160,6 +163,9 @@ def profile_from_dict(d: dict) -> StudentProfile:
         in_progress=list(d.get("in_progress", [])),
         outside_courses=[OutsideCourse(**c) for c in d.get("outside_courses", [])],
         interests=list(d.get("interests", [])),
+        core_done=list(d.get("core_done") or []),
+        waived=list(d.get("waived") or []),
+        registered={c: Term.parse(t) for c, t in (d.get("registered") or {}).items()},
         career=d.get("career"),
         career_text=d.get("career_text", ""),
         abroad=[AbroadTerm(Term.parse(a["term"]), a.get("program", "wfu"), a.get("location", ""))
@@ -198,7 +204,9 @@ def profile_to_dict(p: StudentProfile) -> dict:
         "outside_courses": [{"name": o.name, "hours": o.hours, "counts_for": o.counts_for, "source": o.source}
                             for o in p.outside_courses if not o.from_exam],
         "ap_exams": [{"exam": a.exam, "score": a.score} for a in p.ap_exams],
-        "interests": list(p.interests), "career": p.career, "career_text": p.career_text,
+        "interests": list(p.interests), "core_done": list(p.core_done), "waived": list(p.waived),
+        "registered": {c: str(t) for c, t in p.registered.items()},
+        "career": p.career, "career_text": p.career_text,
         "abroad": [{"term": str(a.term), "program": a.program, "location": a.location} for a in p.abroad],
         "overload_hours": p.overload_hours, "overload_terms": p.overload_terms,
     })
